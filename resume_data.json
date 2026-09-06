@@ -25,7 +25,7 @@
 			"end_date": "Present",
 			"location": "New Delhi, India",
 			"responsibilities": [
-				"Module Ownership: Owned 4 platform modules at different stages, taking responsibility for feature development, code reviews, performance, monitoring & incident response",
+				"Module Ownership: Owned 4 platform modules at different stages, taking responsibility for feature development, code reviews, performance, monitoring, analytics, communication & incident response",
 				"Platform Reliability: Did RCA, resolved functional & performance issues across modules (650+ tickets overall), cutting recurring bugs by 40% in 2 quarters and boosting the legacy system’s stability, reducing tech debt.",
 				"Product Collaboration: Partnered closely with Product Managers and cross-functional teams to design and implement features across in-progress and existing modules & contributing to iterative product improvements"
 			]
@@ -39,7 +39,7 @@
 			"responsibilities": [
 				"Backend Leadership: End-to-end ownership for backend development of Buyceps Marketplace, implementing unified authentication, order/shipment workflows, and end-to-end reliability",
 				"Search System: Built an Algolia powered product browser with optimized DB indexing and internal UI tools for fast, efficient search",
-				"Performance Optimization: Optimized major GraphQL resolvers and Python/Django REST APIs, reducing N+1 queries and cutting SQL calls by 75%."
+				"Performance Optimization: Optimized major GraphQL resolvers and Python/Django REST APIs, reducing database N+1 queries and cutting SQL calls by 75%."
 			]
 		},
 		{
@@ -152,7 +152,7 @@
 			"Schema Design",
 			"Distributed Architecture",
 			"Object-Oriented Design (OOP)",
-			"Query Optimization"
+			"Optimization", "Agile"
 		]
 	}
 }

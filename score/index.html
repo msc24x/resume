@@ -158,7 +158,17 @@
 				margin-left: 8px;
 			}
 			#copyJd {
+				margin-left: 8px;
+			}
+			#pasteJd {
 				margin-left: auto;
+				cursor: pointer;
+				color: var(--fg);
+				font-size: 12px;
+				user-select: none;
+			}
+			#pasteJd:hover {
+				color: var(--accent);
 			}
 			#copyReport {
 				margin-left: auto;
@@ -184,10 +194,144 @@
 				font-size: 13px;
 				min-height: 0;
 			}
-			.err {
-				color: #ff6b6b;
-			}
-		</style>
+		.err {
+			color: #ff6b6b;
+		}
+		.overlay {
+			display: none;
+			position: fixed;
+			inset: 0;
+			background: rgba(0, 0, 0, 0.6);
+			z-index: 1000;
+			justify-content: center;
+			align-items: center;
+		}
+		.overlay.open {
+			display: flex;
+		}
+		.modal {
+			background: var(--panel);
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			width: 480px;
+			max-width: 90vw;
+			max-height: 80vh;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+		}
+		.modal header {
+			padding: 14px 18px;
+			border-bottom: 1px solid var(--border);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+		}
+		.modal header h2 {
+			font-size: 14px;
+			margin: 0;
+			color: var(--fg);
+		}
+		.modalClose {
+			background: none;
+			border: 0;
+			color: var(--muted);
+			font-size: 20px;
+			cursor: pointer;
+			line-height: 1;
+			padding: 0;
+		}
+		.modalClose:hover {
+			color: var(--fg);
+		}
+		#clipboardHint {
+			padding: 12px 18px 0;
+			margin: 0;
+			font-size: 13px;
+			color: var(--muted);
+		}
+		#clipboardPreview {
+			margin: 10px 18px 0;
+			padding: 10px 12px;
+			overflow: auto;
+			max-height: 45vh;
+			font-size: 12px;
+			line-height: 1.5;
+			white-space: pre-wrap;
+			background: var(--bg);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			color: var(--fg);
+		}
+		#buildLog {
+			padding: 16px 18px;
+			overflow-y: auto;
+			flex: 1;
+			margin: 0;
+			font-size: 13px;
+			line-height: 1.7;
+			white-space: pre-wrap;
+			color: var(--fg);
+		}
+		.log-pass {
+			color: #69db7c;
+		}
+		.log-fail {
+			color: #ff6b6b;
+		}
+		.log-warn {
+			color: #ffa94d;
+		}
+		.log-info {
+			color: var(--muted);
+		}
+		.modal footer {
+			padding: 12px 18px;
+			border-top: 1px solid var(--border);
+			display: flex;
+			justify-content: flex-end;
+			gap: 8px;
+		}
+		.modal footer button {
+			padding: 8px 18px;
+			border-radius: 6px;
+			font-weight: 700;
+			cursor: pointer;
+			font: inherit;
+			font-size: 13px;
+		}
+		.modal footer .primary {
+			background: var(--accent);
+			color: #04121f;
+			border: 0;
+		}
+		.modal footer .primary:hover {
+			opacity: 0.85;
+		}
+		.modal footer .ghost {
+			background: transparent;
+			color: var(--fg);
+			border: 1px solid var(--border);
+		}
+		.modal footer .ghost:hover {
+			border-color: var(--muted);
+		}
+		#buildDownload {
+			background: var(--accent);
+			color: #04121f;
+			border: 0;
+			padding: 8px 18px;
+			border-radius: 6px;
+			font-weight: 700;
+			cursor: pointer;
+			text-decoration: none;
+			font: inherit;
+			font-size: 13px;
+		}
+		#buildDownload:hover {
+			opacity: 0.85;
+		}
+	</style>
 	</head>
 	<body>
 		<header>
@@ -220,6 +364,7 @@
 			>
 				<h2>
 					Job Description
+					<span id="pasteJd" title="Read clipboard text into this field">Paste</span>
 					<span class="copy" id="copyJd" title="Copy JD">&#10697;</span>
 				</h2>
 				<textarea
@@ -246,9 +391,40 @@
 				</h2>
 				<div id="report">Score will appear here.</div>
 			</div>
-		</main>
+	</main>
 
-		<script>
+	<div id="buildOverlay" class="overlay">
+		<div id="buildDialog" class="modal">
+			<header>
+				<h2>Build Report</h2>
+				<button id="buildClose" class="modalClose">&times;</button>
+			</header>
+			<pre id="buildLog"></pre>
+			<footer>
+				<a id="buildDownload" href="#" target="_blank">Download resume.pdf</a>
+			</footer>
+		</div>
+	</div>
+
+	<div id="clipboardOverlay" class="overlay">
+		<div class="modal">
+			<header>
+				<h2>Paste into Job Description?</h2>
+				<button id="clipboardClose" class="modalClose">&times;</button>
+			</header>
+			<p id="clipboardHint">
+				Found text on your clipboard (more than 50 characters). Use it as the Job
+				Description?
+			</p>
+			<pre id="clipboardPreview"></pre>
+			<footer>
+				<button id="clipboardCancel" class="ghost">Cancel</button>
+				<button id="clipboardUse" class="primary">Use as Job Description</button>
+			</footer>
+		</div>
+	</div>
+
+	<script>
 			const $ = (id) => document.getElementById(id);
 
 			function scoreColor(s) {
@@ -297,6 +473,35 @@
 
 			const debouncedRecalc = debounce(recalc, 400);
 
+			function parseBuildLog(log) {
+				const all = (log || "").split("\n");
+				let lines = all;
+				const start = all.findIndex((l) =>
+					l.includes("==> Running checks")
+				);
+				if (start !== -1) {
+					lines = all.slice(start + 1);
+					const end = lines.findIndex((l) => l.includes("==> Done"));
+					if (end !== -1) lines = lines.slice(0, end);
+				}
+				const rows = lines
+					.filter((l) => l.trim().length > 0)
+					.map((line) => {
+						let cls = "";
+						if (line.startsWith("[PASS]")) cls = "log-pass";
+						else if (line.startsWith("[FAIL]")) cls = "log-fail";
+						else if (line.startsWith("[WARN]")) cls = "log-warn";
+						const esc = line
+							.replace(/&/g, "&amp;")
+							.replace(/</g, "&lt;")
+							.replace(/>/g, "&gt;");
+						return cls
+							? '<span class="' + cls + '">' + esc + "</span>"
+							: esc;
+					});
+				return rows.join("\n");
+			}
+
 			async function save() {
 				const btn = $("save");
 				btn.disabled = true;
@@ -309,10 +514,11 @@
 					});
 					const data = await res.json();
 					if (data.ok) {
-						$("status").innerHTML =
-							'Built! <a href="' +
-							data.pdfUrl +
-							'" target="_blank">Open resume.pdf</a>';
+						$("buildLog").innerHTML =
+							parseBuildLog(data.log) || "Build succeeded.";
+						$("buildDownload").href = data.pdfUrl;
+						$("buildOverlay").classList.add("open");
+						$("status").textContent = "Built!";
 					} else {
 						$("status").textContent =
 							"Build failed: " + (data.error || "unknown error");
@@ -325,6 +531,85 @@
 				}
 			}
 
+			function closeBuildDialog() {
+				$("buildOverlay").classList.remove("open");
+			}
+			$("buildClose").addEventListener("click", closeBuildDialog);
+			$("buildOverlay").addEventListener("click", (e) => {
+				if (e.target === $("buildOverlay")) closeBuildDialog();
+			});
+
+			let pendingClipboard = null;
+
+			async function readClipboard() {
+				try {
+					if (navigator.clipboard && navigator.clipboard.readText) {
+						const t = await navigator.clipboard.readText();
+						if (t) return t;
+					}
+				} catch (e) {
+					// fall through to the execCommand fallback
+				}
+				try {
+					const ta = document.createElement("textarea");
+					ta.value = "\n";
+					ta.style.cssText =
+						"position:fixed;left:-9999px;top:0;opacity:0;";
+					document.body.appendChild(ta);
+					ta.focus();
+					ta.select();
+					ta.setSelectionRange(0, ta.value.length);
+					const ok = document.execCommand("paste");
+					const text = ok ? ta.value : "";
+					ta.remove();
+					return text.replace(/\n+$/, "");
+				} catch (e) {
+					return null;
+				}
+			}
+
+			let clipboardPrompted = false;
+
+			function showClipboardIfApplicable(text) {
+				if (clipboardPrompted) return;
+				if (!text) return;
+				const trimmed = text.trim();
+				if (trimmed.length <= 50) return;
+				if (trimmed === $("jd").value.trim()) return;
+				clipboardPrompted = true;
+				pendingClipboard = trimmed;
+				$("clipboardPreview").textContent =
+					trimmed.length > 600
+						? trimmed.slice(0, 600) + "\n…"
+						: trimmed;
+				$("clipboardOverlay").classList.add("open");
+			}
+
+			function closeClipboardDialog() {
+				pendingClipboard = null;
+				clipboardPrompted = false;
+				$("clipboardOverlay").classList.remove("open");
+			}
+
+async function checkClipboard() {
+				const text = await readClipboard();
+				showClipboardIfApplicable(text);
+			}
+
+			$("clipboardClose").addEventListener("click", closeClipboardDialog);
+			$("clipboardCancel").addEventListener("click", closeClipboardDialog);
+			$("clipboardOverlay").addEventListener("click", (e) => {
+				if (e.target === $("clipboardOverlay")) closeClipboardDialog();
+			});
+			$("clipboardUse").addEventListener("click", () => {
+				if (pendingClipboard) {
+					$("jd").value = pendingClipboard;
+					recalc();
+				}
+				closeClipboardDialog();
+			});
+			$("pasteJd").addEventListener("click", checkClipboard);
+
 			async function init() {
 				const [r, j] = await Promise.all([
 					fetch("/api/resume"),
@@ -333,7 +618,7 @@
 				const rj = await r.json(),
 					jj = await j.json();
 				if (rj.ok) $("resume").value = rj.content;
-				if (jj.ok) $("jd").value = jj.content;
+				// if (jj.ok) $("jd").value = jj.content;
 				recalc();
 			}
 
