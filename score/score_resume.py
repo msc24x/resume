@@ -361,25 +361,26 @@ def score_resume(resume_data, jd_text, skills_map, years=0, jd_required=None):
     matched = [m for m in matched if m["term"] not in satisfied_via_alt]
     missing_deduped = [m for m in missing_deduped if m["term"] not in satisfied_via_alt]
 
-    # --- Weighted scoring: owned=1.0, category=0.3, missing=1.0, weighted by JD frequency ---
-    weight_owned = 0
-    weight_partial = 0
-    weight_missing = 0
+    # --- Weighted scoring: owned=1.0, category=0.3 credit, missing=0.0 credit.
+    # The denominator counts every JD keyword's full weight, so category-only
+    # (gap) terms pull the score down instead of staying neutral. ---
+    credit = 0
+    total_weight = 0
 
     for m in matched:
+        total_weight += m["count"]
         if m["match_type"] == "exact_stem" or m["match_type"].startswith("fuzzy"):
-            weight_owned += m["count"]
+            credit += m["count"]
         elif m["match_type"] == "category":
-            weight_partial += m["count"] * 0.3
+            credit += m["count"] * 0.3
 
     for m in missing_deduped:
-        weight_missing += m["count"]
+        total_weight += m["count"]
 
-    weight_missing += unsatisfied_alt_count
+    total_weight += unsatisfied_alt_count
 
-    total = weight_owned + weight_partial + weight_missing
-    if total > 0:
-        raw_score = (weight_owned + weight_partial) / total * 100
+    if total_weight > 0:
+        raw_score = credit / total_weight * 100
     else:
         raw_score = 0
 
