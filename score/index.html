@@ -130,7 +130,7 @@
 				color: var(--accent);
 			}
 			#refresh.spin {
-				display: inline-block;
+				display: inline-flex;
 				animation: spin 0.6s linear;
 			}
 			@keyframes spin {
@@ -150,9 +150,6 @@
 			}
 			.copy:hover {
 				color: var(--accent);
-			}
-			#refresh {
-				margin-left: auto;
 			}
 			#copyResume {
 				margin-left: 8px;
@@ -189,7 +186,7 @@
 				flex: 1;
 				overflow: auto;
 				padding: 14px;
-				white-space: pre-wrap;
+				white-space: pre;
 				background: var(--panel);
 				font-size: 13px;
 				min-height: 0;
@@ -331,6 +328,99 @@
 		#buildDownload:hover {
 			opacity: 0.85;
 		}
+		#status {
+			overflow-wrap: anywhere;
+		}
+		@media (max-width: 900px) {
+			header {
+				flex-wrap: wrap;
+				gap: 10px 12px;
+				padding: 12px;
+			}
+			header h1 {
+				flex: 1 1 auto;
+			}
+			#scoreBox {
+				margin-left: 0;
+				width: 100%;
+				flex-wrap: wrap;
+				gap: 8px 12px;
+			}
+			#status {
+				margin-left: 0;
+				width: 100%;
+			}
+			main {
+				grid-template-columns: minmax(0, 1fr);
+				grid-template-rows: auto;
+				height: auto;
+				min-height: calc(100vh - 120px);
+				padding: 8px;
+			}
+			.pane {
+				min-width: 0;
+			}
+			#resumePane {
+				grid-row: auto;
+			}
+			#resumePane textarea {
+				min-height: 42vh;
+			}
+			#jdPane textarea {
+				min-height: 24vh;
+			}
+			#report {
+				min-height: 28vh;
+				font-size: 12px;
+			}
+			textarea {
+				font-size: 13px;
+			}
+			.pane h2 {
+				flex-wrap: wrap;
+				gap: 8px;
+				row-gap: 6px;
+			}
+			#reportOpts {
+				margin-left: 0;
+				width: 100%;
+				gap: 12px;
+				flex-wrap: wrap;
+			}
+			.copy,
+			#refresh,
+			#pasteJd {
+				min-width: 36px;
+				min-height: 36px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+			}
+		}
+		@media (max-width: 520px) {
+			header {
+				padding: 10px 12px;
+			}
+			#score {
+				font-size: 24px;
+			}
+			#save {
+				width: 100%;
+				padding: 10px 16px;
+			}
+			#scoreBox {
+				align-items: stretch;
+			}
+			.modal footer {
+				flex-direction: column-reverse;
+			}
+			.modal footer button,
+			#buildDownload {
+				width: 100%;
+				text-align: center;
+				display: block;
+			}
+		}
 	</style>
 	</head>
 	<body>
@@ -355,6 +445,7 @@
 				<textarea
 					id="resume"
 					spellcheck="false"
+					wrap="off"
 					placeholder="Loading…"
 				></textarea>
 			</div>
@@ -370,6 +461,7 @@
 				<textarea
 					id="jd"
 					spellcheck="false"
+					wrap="off"
 					placeholder="Paste a job description…"
 				></textarea>
 			</div>
@@ -386,6 +478,9 @@
 						>
 						<label
 							><input type="checkbox" id="verbose" /> verbose</label
+						>
+						<label
+							><input type="checkbox" id="noExpPenalty" checked /> no exp penalty</label
 						>
 					</span>
 				</h2>
@@ -447,11 +542,12 @@
 				const resume = $("resume").value;
 				const jd = $("jd").value;
 				const verbose = $("verbose").checked;
+				const disableExpPenalty = $("noExpPenalty").checked;
 				try {
 					const res = await fetch("/api/score", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ resume, jd, verbose }),
+						body: JSON.stringify({ resume, jd, verbose, disableExpPenalty }),
 					});
 					const data = await res.json();
 					if (!data.ok) {
@@ -630,6 +726,7 @@ async function checkClipboard() {
 			$("resume").addEventListener("input", debouncedMaybe);
 			$("jd").addEventListener("input", debouncedMaybe);
 			$("verbose").addEventListener("change", maybeRecalc);
+			$("noExpPenalty").addEventListener("change", maybeRecalc);
 			$("save").addEventListener("click", save);
 
 			async function refreshResume() {

@@ -203,7 +203,7 @@ def extract_alternative_groups(jd_text, skills_map, stemmer):
     return groups
 
 
-def score_resume(resume_data, jd_text, skills_map, years=0, jd_required=None):
+def score_resume(resume_data, jd_text, skills_map, years=0, jd_required=None, disable_exp_penalty=True):
     stemmer = Stemmer.Stemmer("english")
 
     resume_skills, resume_stemmed, resume_skills_in_cat, resume_skills_category = build_resume_skills(
@@ -386,7 +386,7 @@ def score_resume(resume_data, jd_text, skills_map, years=0, jd_required=None):
 
     # --- Experience penalty ---
     exp_penalty = 0
-    if jd_required is not None and years < jd_required:
+    if not disable_exp_penalty and jd_required is not None and years < jd_required:
         gap = jd_required - years
         exp_penalty = min(8 + gap * 5, 15)
 
